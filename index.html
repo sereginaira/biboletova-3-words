@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>English Vocabulary: Flip Cards with Audio</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none; /* slightly better for tap-flip, but text can be selected via cursor */
+    }
+
+    body {
+      background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+      font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Roboto', sans-serif;
+      padding: 2rem 1.5rem;
+      min-height: 100vh;
+    }
+
+    /* main container */
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* header */
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+      color: #f9f3e2;
+    }
+
+    h1 {
+      font-size: 2.3rem;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #FFE6B0, #FFB347);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .sub {
+      opacity: 0.85;
+      margin-top: 0.5rem;
+      font-weight: 400;
+      font-size: 1rem;
+    }
+
+    /* stats & search bar */
+    .controls {
+      background: rgba(255,255,240,0.1);
+      backdrop-filter: blur(8px);
+      border-radius: 60px;
+      padding: 0.8rem 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border: 1px solid rgba(255,215,150,0.3);
+    }
+
+    .stats {
+      background: #2c3e2f;
+      padding: 0.4rem 1rem;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #ffecb3;
+      letter-spacing: 0.3px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .search-box input {
+      background: #fff5e6;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: 40px;
+      font-size: 0.95rem;
+      width: 260px;
+      outline: none;
+      font-weight: 500;
+      transition: all 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .search-box input:focus {
+      box-shadow: 0 0 0 2px #ffb347;
+      background: #ffffff;
+    }
+
+    .reset-btn {
+      background: #ffb347;
+      border: none;
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: inherit;
+      color: #2d2b1f;
+    }
+
+    .reset-btn:hover {
+      background: #ff9e1f;
+      transform: scale(0.96);
+    }
+
+    /* grid of cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 240px));
+      justify-content: center;
+      gap: 1.6rem;
+      margin-top: 1rem;
+    }
+
+    /* flip card container */
+    .flip-card {
+      background-color: transparent;
+      width: 100%;
+      height: 260px;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1);
+      transform-style: preserve-3d;
+      border-radius: 28px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    /* front & back common */
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      box-sizing: border-box;
+      background: linear-gradient(145deg, #fffaf2, #fff3e4);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.02), 0 6px 12px rgba(0,0,0,0.1);
+    }
+
+    .card-front {
+      background: linear-gradient(135deg, #FEF9E6, #FFFAF0);
+      border: 1px solid #ffdd99;
+      color: #2c3e2f;
+    }
+
+    .card-back {
+      background: linear-gradient(135deg, #E9F0E6, #DDE8DA);
+      color: #1f3b2c;
+      transform: rotateY(180deg);
+      border: 1px solid #bdd4a8;
+    }
+
+    /* english text styling */
+    .english-word {
+      font-size: 1.65rem;
+      font-weight: 800;
+      word-break: break-word;
+      background: linear-gradient(145deg, #c97e2a, #aa5e1a);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      text-shadow: none;
+      margin-bottom: 0.5rem;
+    }
+
+    .russian-trans {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #2c5a2e;
+      background: #f1f7eb;
+      padding: 0.3rem 0.8rem;
+      border-radius: 50px;
+      display: inline-block;
+      max-width: 95%;
+    }
+
+    .card-front .hint {
+      font-size: 0.7rem;
+      margin-top: 0.8rem;
+      color: #ad8b54;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+
+    .card-back .hint-back {
+      font-size: 0.7rem;
+      margin-top: 1rem;
+      color: #6f7c5b;
+    }
+
+    /* audio button */
+    .speaker-btn {
+      background: rgba(0,0,0,0.08);
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      border-radius: 100px;
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+      margin-top: 0.7rem;
+      backdrop-filter: blur(4px);
+      color: #b45f1b;
+      background: rgba(255,215,150,0.7);
+    }
+
+    .speaker-btn:hover {
+      background: #ffc77c;
+      transform: scale(1.05);
+      color: #5a2e0e;
+    }
+
+    /* no results */
+    .no-results {
+      text-align: center;
+      background: #2c2b26aa;
+      backdrop-filter: blur(10px);
+      padding: 2rem;
+      border-radius: 2rem;
+      color: #ffecb3;
+      font-size: 1.3rem;
+      margin-top: 2rem;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      font-size: 0.75rem;
+      color: #bba87a;
+    }
+
+    @media (max-width: 550px) {
+      body { padding: 1rem; }
+      .cards-grid { gap: 1rem; }
+      .flip-card { height: 240px; }
+      .english-word { font-size: 1.3rem; }
+      .russian-trans { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <h1>📖 FLIP & LEARN</h1>
+    <div class="sub">🔊 English cards with audio • tap card to flip • click 🔊 to listen</div>
+  </div>
+
+  <div class="controls">
+    <div class="stats" id="cardCounter">Loading cards...</div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="🔍 Search English or Russian..." autocomplete="off">
+      <button class="reset-btn" id="resetSearch">✖ Reset</button>
+    </div>
+  </div>
+
+  <div id="cardsContainer" class="cards-grid">
+    <!-- dynamic cards injected -->
+  </div>
+  <footer>🎧 Tap speaker icon to hear English pronunciation. Over 500+ essential words & phrases.</footer>
+</div>
+
+<script>
+  // --------------------------------------------------------------
+  // 1. RAW DICTIONARY TEXT (extracted from the provided image files)
+  //    Contains all English — Russian entries from A to Z.
+  // --------------------------------------------------------------
+  const rawDictionaryText = `
+# Aa
+a (an) [ɛn] [ə] — неопределённый артикль
+ABC [ˌɛbiˈsiː] — алфавит
+about [əˈbaʊt] — о, около
+act [ækt] — разыгрывать
+address [əˈdrɛs] — адрес
+afraid [əˈfreɪd] — испуганный
+to be afraid of — бояться чего-либо
+after [ˈɑːftə] — после
+afternoon [ˌɑːftəˈnuːn] — время после полудня
+Good afternoon! — Добрый день!
+again [əˈɡɛn] — опять, снова
+age [eɪdʒ] — возраст
+all [ɔːl] — весь, вся, всё, все
+aloud [əˈlaʊd] — вслух, громко
+also [ˈoʊzəl] — также, тоже
+always [ˈɔːlweɪz] — всегда
+am (to be) [ʌm] — глагол-связка
+I am = I’m
+and [ænd] — и
+angry [ˈæŋɡri] — сердитый, раздражительный
+animal [ˈænɪməl] — животное
+another [əˈnʌðər] — ещё один, другой
+answer [ˈɑːnsɚ] — 1) отвечать; 2) ответ
+any [ˈɛni] — некоторое количество; любой
+apple [ˈæpl] — яблоко
+April [ˈerɪpəl] — апрель
+are (to be) [ɑː] — глагол-связка
+arm [ɑːm] — рука (от плеча до кисти)
+ask [ɑːsk] — спрашивать, просить
+at [ət] — на, за, в
+August [ˈɔːɡəsɪt] — август
+autumn [ˈɔːtəm] — осень
+away [əˈweɪ] — прочь
+go away — уходи
+# Bb
+baby [ˈbeɪbi] — ребёнок
+back [bæk] — 1) спина; 2) назад, обратно
+bad [bæd] — плохой
+bag [bæɡ] — сумка, портфель
+ball [bɔːl] — мяч
+balloon [bəˈluːn] — воздушный шарик
+banana [bəˈnænə] — банан
+be [biː] (am, is, are) — быть, находиться
+bear [beər] — медведь
+beautiful [ˈbjuːtɪfəl] — прекрасный
+because [bɪˈkʌz] — потому что
+bed [bed] — кровать
+begin [bɪˈɡɪn] — начинать
+best [best] — самый лучший, наилучший
+Best wishes! — Наилучшие пожелания!
+bicycle [ˈbaɪsɪkl] — велосипед
+big [bɪɡ] — большой
+bike [baɪk] — велосипед
+bird [bɜːd] — птица
+birthday [ˈbɝθdeɪ] — день рождения
+Happy birthday! — С днём рождения!
+black [blæk] — чёрный
+blond [ˈblɑːnd] — блондин, светловолосый
+blow [bləʊ] — дуть
+blue [bluː] — голубой, синий
+book [bʊk] — книга
+box [bɒks] — коробка, ящик
+boy [bɔɪ] — мальчик
+brave [breɪv] — смелый, храбрый
+bread [bred] — хлеб
+breakfast ['brekfæst] — завтрак
+for breakfast — на завтрак
+have breakfast — завтракать
+bright [braɪt] — яркий
+bring [brɪŋ] — приносить
+Britain ['brɪtn] — Британия
+brother ['brʌðər] — брат
+brown [braʊn] — коричневый
+bubble ['blʌbəl] — мыльный пузырь
+busy ['bʌzi] — занятой
+I'm busy. — Я занят.
+but [bʌt] — но
+butter ['bʌtər] — масло сливочное
+butterfly ['bʌtlɪfl] — бабочка
+buy [baɪ] — покупать, купить
+by [baɪ] — у, около, к
+bye [baɪ] (bye-bye) — до свидания
+# Cc
+cabbage ['kæbɪdʒ] — капуста
+cake [keɪk] — торт, пирожное
+can [kæn] — могу, умею
+car [kɑːr] — легковая машина
+carrot ['kærət] — морковь
+carry ['kæri] — носить, возить
+cat [kæt] — кот, кошка
+celebrate ['selɪbreɪt] — праздновать
+check [tʃek] — 1) проверять; 2) проверка
+cheese [tʃiːz] — сыр
+chess [tʃɛs] — шахматы
+child [tʃaɪld] — ребёнок
+children ['tʃɪldrən] — дети
+chocolate ['tʃɒlkət] — шоколад
+Christmas ['krɪsməs] — Рождество
+city ['sɪti] — город
+clean [kliːn] — 1) чистить, убирать; 2) чистить
+climb [klɪm] — взбираться, карабкаться
+clock [klɒk] — часы (кроме наручных)
+close [kləʊz] — закрывать
+cookerel ['kʊkərəl] — петух
+coffee ['kɒfi] — кофе
+cold [kɒld] — холодный; холодно
+collection [kəˈlekʃ(ə)n] — коллекция
+colour ['kʌlə(r)] — 1) цвет; 2) раскрашивать
+come [kʌm] — приходить, приезжать
+compare [kəmˈpeə] — сравнивать
+complete [kəmˈpliːt] — завершить, заполнить
+computer [kəmˈpjuːtə] — компьютер
+corn [kɔːrn] — кукуруза
+cornflakes ['kɔːrnfleiks] — кукурузные хлопья
+count [kaʊnt] — считать
+country ['kʌntri] — 1) страна, сельская местность; 2) сельский
+in the country — за городом (где?)
+to the country — за город (куда?)
+cow [kau] — корова
+crocodile ['krɒkədaɪl] — крокодил
+# Dd
+dad [dæd] — папа (разг.)
+dance [dɑːns] — танцевать
+dark [dɑːk] — тёмный
+date [deɪt] — дата
+day [deɪ] — день
+dear [dɪə] — дорогой
+December [dɪˈsembɚ] — декабрь
+dinner ['dinɚ] — ужин
+dirty [dɪʃˌtaɪ] — грязный
+do [duː] — делать
+doctor ['dɑktɚ] — доктор
+dog [dɔɡ] — собака
+doll [dɔl] — кукла
+door [dɔːr] — дверь
+down [daʊn] — вниз, внизу
+draw [drɔː] — рисовать
+dream [driːm] — 1) мечта, сон; 2) мечтать
+drink [drɪŋk] — пить
+duck [dʌk] — утка
+# Ee
+early ['ɝːli] — ранний; рано
+ear [ɪər] — ухо
+eat [iːt] — есть, кушать
+egg [ɛɡ] — яйцо
+eight [iːɡθ] — восемь
+eighteen [ˌiːˈtiːn] — восемнадцать
+eighteenth [ˌiːˈtiːnθ] — восемнадцатый
+eighth [iːfθ] — восьмой
+elephant [ˈelɪfənt] — слон
+eleven [ˈelɪvən] — одиннадцать
+eleventh [ɪˈlevənθ] — одиннадцатый
+energetic [ˌenəˈʤɛtɪk] — энергичный
+England ['ɪŋɡlənd] — Англия
+English ['ɪŋɡlɪʃ] — английский
+enjoy [ɪnˈdʒɔɪ] — получать удовольствие
+envelope ['ɛnvələʊp] — конверт
+evening ['ɪˈvɪŋ] — вечер
+Good evening! — Добрый вечер!
+in the evening — вечером
+every ['evri] — каждый
+example [ɪgˈzɑːmp l] — пример
+excuse [ɪkˈskjuːz] me — извините меня
+eye [aɪ] — глаз
+# Ff
+face [feɪs] — лицо (человека), морда (животного)
+fairy tale ['feɪrɪˌteɪl] — сказка
+family ['fæmɪlɪ] — семья
+farm [fɑːm] — ферма
+farmer ['fɑːrmɚ] — фермер
+fat [fæt] — толстый, жирный
+father ['fɑːðɚ] — отец, папа
+favourite ['feɪvərɪt] — любимый
+February ['februəɹɪ] — февраль
+fifteen [ˌfɪˈtiːn] — пятнадцать
+fifteenth [ˌfɪˈtiːnθ] — пятнадцатый
+fifth [fɪθ] — пятый
+fifty ['fɪfty] — пятьдесят
+fill [fil] in — заполнять (пропуски)
+find [faɪnd] — находить
+find out — выяснить, узнавать
+finger ['fɪŋɡɚ] — палец
+first [fɜːrst] — первый
+fish [fɪʃ] — рыба
+five [faɪv] — пять
+flower ['flaʊɚ] — цветок
+fly [flaɪ] — летать
+follow ['fɒləʊ] — следить, следовать за
+foot [fʊt] (feet [fiːt]) — ступня (ступни)
+football ['fʊtbɔːl] — футбол
+for [fɔː], [fə] — для, в течение какого-то времени
+forest ['fɒrɪst] — лес
+forget [fə'ɡet] — забывать
+form [fɔːm] — класс
+four [fɔː] — четыре
+fourteen [ˌfɔːˈtiːn] — четырнадцать
+fourth [fɔːθ] — четвертый
+fox [fɒks] — лиса
+free [friː] — свободный
+Friday ['frɑːdɪ] — пятница
+friend [frend] — друг
+frog [frɒɡ] — лягушка
+from [frʌm] — из
+fun [fʌn] — веселье, удовольствие
+have fun — веселиться
+funny ['fʌni] — смешной, забавный
+# Gg
+game [ɡeɪm] — игра
+get [ɡet] — получать
+get up — вставать (с постели)
+giraffe [ˈdʒɪrɑːf] — жираф
+girl [ɡɜːl] — девочка
+give [ɡɪv] — давать, подавать
+give presents — дарить подарки
+gnome [nɔːm] — гном
+go [ɡəʊ] — ходить, идти, ехать
+go to bed — ложиться спать
+go for a walk — прогуляться
+good [ɡʊd] — хороший, добрый
+Goodbye! [ɡʊdˈbaɪ] — До свидания!
+Good morning — Доброе утро!
+Good luck! — Удачи!
+grandfather ['ɡrændfɑːðə] — дедушка
+grandma ['ɡrænmə] — бабушка (разг.)
+grandmother ['ɡrænəmðə] — бабушка
+grandpa ['ɡrænpɑː] — дедушка (разг.)
+granny ['ɡræni] — бабушка (разг.)
+great(!) [ɡreɪt] — замечательно(!); замечательный
+green [ɡriːn] — зелёный
+grey [ɡreɪ] — серый
+# Hh
+hair [heə] — волосы
+half [hɑːf] — половина
+half past three — половина четвёртого
+ham [hæm] — ветчина
+hand [hænd] — рука (кисть)
+happy ['hæpi] — весёлый, счастливый
+hard [hɑːd] — сильно, усердно
+work hard — усердно трудиться
+hat [hæt] — шляпа
+have [hæv] (have got) — иметь
+I have got — у меня есть
+he [hiː] — он
+head [hed] — голова
+health [helθ] — здоровье
+healthy ['helθi] — здоровый
+hear [hɪə] — слышать
+hello [hʌ'lɔː] (Hi!) — Привет!
+help [help] — 1) помощь; 2) помогать
+Help yourself! — Угощайся!
+hen [hen] — курица
+her [hɜː] — её, ей
+here [hɪə] — здесь, сюда
+Here you are! — Вот, пожалуйста!
+hide-and-seek [ˌhaɪdənˈsiːk] — прятки
+play hide-and-seek — играть в прятки
+him [him] — ему, его (кого?)
+his [hɪs] — его (чей?)
+hockey ['hɒki] — хоккей
+holiday (holidays) ['hɒlədi] — праздник, каникулы
+home [həʊm] — дом; домой
+at home — дома
+homework ['həʊmwɜːk] — домашняя работа
+do homework — делать домашнюю работу
+honey ['hʌni] — мёд
+horse [hɔːs] — лошадь, конь
+hospitable ['hɒspɪtəb(ə)l] — гостеприимный
+house [haus] — дом
+how [haʊ] — как
+hundred ['hʌndrɪd] — сотня, сто
+hungry ['hʌŋɡri] — голодный
+to be hungry — быть голодным
+# Ii
+ice cream ['aɪskriːm] — мороженое
+in [ɪn] — в
+ink [ɪŋk] — чернила
+into ['ɪntu] — внутрь
+is [ɪz] (to be) — глагол-связка
+it [ɪt] — это, оно
+# Jj
+jam [ʤæm] — варенье, джем
+January ['ʤænjuəri] — январь
+jeans [ʤeɪns] — джинсы
+joke [ʤoʊk] — шутка
+play jokes — шутить
+juice [ʤuːɪs] — сок
+July [ʤuːˈlaɪ] — июль
+jump [ʤʌmp] — прыгать
+June [ʤuːn] — июнь
+# Kk
+kangaroo [ˌkæŋɡəˈruː] — кенгуру
+kind [kɪnd] — добрый
+knee [niː] — колено
+knight [naɪt] — рыцарь
+knock [nɒk] — стучать
+know [nəʊ] — знать
+# Ll
+lamp [læmp] — лампа
+last [lɑːst] — последний, прошлый
+at last — наконец
+late [let] — поздно, поздний
+lazy [leɪzi] — ленивый
+learn [lɜːn] — учить что-то, узнавать
+leg [leg] — нога (вся)
+Lego ['leɡəʊ] — конструктор «Лего»
+lemon ['lemən] — лимон
+lesson ['lesn] — урок
+let [let] us = let’s — давайте
+letter ['letə] — буква, письмо
+letterbox ['letəbks] — почтовый ящик
+light [lait] — 1) свет; 2) светлый
+like [laik] — любить, нравиться
+I like — мне нравится
+listen ['lisən] — слушать
+listen to music — слушать музыку
+little ['litl] — 1) маленький; 2) мало
+live [liv] — жить
+long [lɔŋ] — длинный, долгий
+look [lʊk] — смотреть, выглядеть
+look at — смотреть на
+look for — искать
+look like — быть похожим
+lot [lɒt] (a lot of) — много
+love [lʌv] — 1) любовь; 2) любить
+lovely ['lʌvlɪ] — симпатичный, приятный
+luck [lʌk] — счастье, удача
+Good luck! — Желаю удачи!
+lunch [lʌntʃ] — еда в середине дня (обед)
+have lunch — обедать
+# Mm
+make [meik] — делать, изготовлять
+make a bed — заправлять постель
+man [mæn] — человек, мужчина
+many ['meni] — много
+March [mɑːrtʃ] — март
+match [mætʃ] — подбирать (в пару)
+may [mei] — могу, может, можем
+May I? — Можно мне?
+May I come in? — Можно войти?
+May [mei] — май
+me [mi:] — мне, меня
+meat [mi:t] — мясо
+meet [mi:t] — встречать(ся), познакомиться
+merry ['meri] — весёлый
+milk [milk] — молоко
+Miss [mis] — мисс
+Monday ['mʌndi] — понедельник
+monkey ['mʌŋki] — обезьяна
+month [mʌnθ] — месяц
+morning ['mɔːrniŋ] — утро
+Good morning! — Доброе утро!
+mother ['mʌðə] — мама
+mouse [maus] — мышь
+mouth [maʊθ] — рот
+Mr ['mɪstə] — мистер
+much [mʌtʃ] — много
+music ['mju:zik] — музыка
+must [mʌst] — должен
+my [mai] — мой, моя, моё, мои
+# Nn
+name [nem] — имя
+near [nɪə] — рядом, близко
+neck [nek] — шея
+need [ni:d] — нуждаться
+I need — мне нужно
+new [nju:] — новый
+New Year — Новый год
+nice [naɪs] — красивый, приятный
+night [naɪt] — ночь
+Good night! — Доброй ночи!
+nine [naɪn] — девять
+nineteen [ˌnaɪˈtiːn] — девятнадцать
+no [nəʊ] — нет
+nobody ['nəʊbɒdi] — никто
+nose [nəʊz] — нос
+not [nɒt] — не
+November [nʌvˈembə] — ноябрь
+now [nəʊ] — теперь, сейчас
+number ['nʌmbə] — номер, число
+# Oo
+October [ɒkˈtaʊə] — октябрь
+often ['ɒfən] — часто
+old [əʊld] — старый
+on [ɒn] — на, в
+on Sunday — в воскресенье
+once [wʌns] — однажды
+one [wʌn] — один
+only ['ɒnli] — только
+open ['əʊpən] — 1) открывать; 2) открытый
+or [ɔːr] — или
+orange ['ɒrɪndʒ] — 1) апельсин; 2) оранжевый
+our [aʊə] — наш
+# Pp
+paper ['peərə] — бумага
+park [pɑːk] — парк
+parrot ['pærət] — попугай
+party ['pɑːti] — вечеринка
+past [pɑːst] — прошедший
+half past six — половина седьмого
+pen [pen] — ручка
+pencil ['pelɪn] — карандаш
+people ['piːpl] — люди
+pet [pet] — питомец
+photo ['fəʊtəʊ] — фотография
+piano [piˈænəʊ] — пианино
+picture ['pɪktʃə] — рисунок, картина
+pig [pig] — свинья
+pink [pɪŋk] — розовый
+play [pleɪ] — играть
+play tennis (football) — играть в теннис (футбол)
+play the piano — играть на пианино
+please [pliːz] — пожалуйста
+poem ['pəʊɪm] — стихотворение
+porridge ['prɒdʒɪd] — овсяная каша
+post [pəʊst] — 1) почта; 2) отправлять
+postcard ['pɒstkɑːd] — открытка
+postcode ['pɒstkɒd] — почтовый индекс
+postman ['pəʊstmən] — почтальон
+potato [pəˈteɪtoʊ] — картошка
+present ['preznt] — 1) подарок; 2) настоящий
+project ['prɒdʒekt] — проект
+pupil ['pjuːpɪl] — ученик
+put [put] — класть, ставить
+# Qq
+question [kwɛstʃən] — вопрос
+quick [kwɪk] — быстрый
+# Rr
+rabbit ['ræbɪt] — кролик
+rain [reɪn] — дождь
+read [riːd] — читать
+red [red] — красный
+remember [rɪˈmembə] — помнить
+repeat [rɪˈpiːt] — повторять
+revision [rɪˈvɪʒən] — повторение
+ride [raɪd] — кататься верхом
+ride a bike — кататься на велосипеде
+river [ˈrɪvə] — река
+roller skate [ˈruːləˌskeɪt] — кататься на роликах
+room [ruːm] — комната
+rule [ruːl] — правило
+run [rʌn] — бегать
+Russia [ˈrʌʃə] — Россия
+Russian [ˈrʌʃən] — 1) русский язык; 2) русский
+# Ss
+sad [sæd] — грустный
+sandwich ['sænwɪʧ] — бутерброд
+Santa Claus ['sɑːntə klɔːz] — Санта-Клаус
+salt [sɔlt] — соль
+Saturday ['sætədaɪ] — суббота
+say [seɪ] — говорить, сказать
+school [skuːl] — школа
+scooter ['skuːtə] — самокат
+season [ˈsiːʒən] — время года
+second ['sekənd] — второй
+see [siː] — видеть
+send [send] — посылать
+sentence ['sentəns] — предложение
+September [sepˈtembə] — сентябрь
+seven ['sevən] — семь
+seventeen [ˌsevənˈtiːn] — семнадцать
+she [ʃiː] — она
+shine [ʃain] — светить
+ship [ʃɪp] — корабль
+shirt [ʃɜːt] — рубашка
+shop [ʃɒp] — магазин
+go shopping — ходить за покупками
+short [ʃɔːrt] — короткий
+shoulder [ʃʊðər] — плечо
+show [ʃoʊ] — показывать
+shy [ʃaɪ] — застенчивый
+sing [sɪŋ] — петь
+sister ['sɪstə] — сестра
+sit [sɪt] — сидеть
+six [sɪks] — шесть
+sixteen [ˌsɪksˈtiːn] — шестнадцать
+skate [skæt] — кататься на коньках
+ski [skiː] — кататься на лыжах
+sky [skʌ] — небо
+sleep [sli:p] — спать
+slim [slɪm] — стройный
+small [smɔ:l] — маленький
+smart [smɑ:t] — умный
+smile [smail] — улыбаться
+sneeze [snɪ:z] — чихать
+so [səu] — так, поэтому
+sock [sɒk] — носок
+some [sʌm] — несколько
+sometimes ['sʌmtəmz] — иногда
+son [sʌn] — сын
+song [sɒŋ] — песня
+soon [su:n] — скоро
+sorry ['sɔri] — извините
+soup [su:p] — суп
+speak [spi:k] — разговаривать
+sport [spɔ:t] — спорт
+spring [sprɪŋ] — весна
+stamp [stæmp] — марка
+stand [stænd] — стоять
+Stand up! — Встаньте!
+star [sta:] — звезда
+story ['stɔ:rɪ] — рассказ
+street [stri:t] — улица
+strong [strɔŋ] — сильный
+student ['stju:dnt] — ученик
+sugar ['ʃʊɡə] — сахар
+summer ['sʌmə] — лето
+Sunday ['sʌndi] — воскресенье
+sunny ['sʌni] — солнечный
+surname ['sɜːneɪm] — фамилия
+sweet [swi:t] — конфета
+swim [swɪm] — плавать
+# Tt
+table ['tebl] — стол
+tail [teil] — хвост
+take [teik] — брать
+talk [tɔ:k] — 1) разговор; 2) разговаривать
+tea [ti:] — чай
+teach [ti:tʃ] — учить
+teacher ['ti:tʃə] — учитель
+teddy bear ['tedi bɛə] — плюшевый мишка
+tell [tel] — сказать
+ten [ten] — десять
+tennis ['tenis] — теннис
+text [tekst] — текст
+textbook [tekstbuk] — учебник
+thank [θæŋk] — благодарить
+Thank you! — Спасибо!
+that [ðæt] — тот, та, то
+the [ðə] — определённый артикль
+their [ðeə] — их
+then [ðen] — потом, затем
+they [ðeɪ] — они
+think [θɪŋk] — думать
+third [θrɪd] — третий
+thirteen [θɜːˈtiːn] — тринадцать
+this [ðɪs] — этот
+three [ðri:] — три
+Thursday ['θɜːzdrɪ] — четверг
+tiger ['taɪɡə] — тигр
+time [taɪm] — время, раз
+it’s time — пора
+to [tu:] — 1) частица; 2) в, к
+today [tə'dеɪ] — сегодня
+toe [təʊ] — палец (на ноге)
+together [tə'ɡeðər] — вместе
+tomato [tə'mɑːtəʊ] — помидор
+too [tuː] — тоже, слишком
+tooth [tuːθ] — зуб
+town [taʊn] — город
+toy [tɔɪ] — игрушка
+tree [triː] — дерево
+Tuesday [ˈtjuːzdɪ] — вторник
+TV [ˌtiːˈviː] — телевизор
+twelve [ˈtwelv] — двенадцать
+twenty [ˈtwenti] — двадцать
+two [tuː] — два
+# Uu
+ugly ['ʌgli] — некрасивый
+under ['ʌndə] — под
+unit ['juːnit] — раздел учебника
+up [ʌp] — вверх
+us [ʌs] — нам, нас
+use [juːz] — использовать
+usually ['juːʒuəlɪ] — обычно
+# Vv
+very ['veri] — очень
+Very good! — Очень хорошо!
+visit ['vizit] — 1) посещение; 2) посещать
+# Ww
+walk [wɔːk] — гулять, ходить пешком
+walk a dog — выгуливать собаку
+want [wɒnt] — хотеть
+wash [wɒʃ] — мыть, стирать
+watch [wɒtʃ] — 1) часы; 2) смотреть
+watch TV — смотреть телевизор
+water [ˈwɔːtə] — 1) вода; 2) поливать
+way [weɪ] — путь
+we [wiː] — мы
+wealthy ['welθi] — богатый
+Wednesday ['wɛnzdɪ] — среда
+week [wiːk] — неделя
+welcome ['welkəm] — добро пожаловать
+well [wel] — хорошо
+Well done! — Отлично!
+what [wɒt] — что, какой
+when [wɛn] — когда
+where [weə] — где, куда
+which [wiːtʃ] — который
+white [waɪt] — белый
+who [huː] — кто
+why [waɪ] — почему
+winter ['wɪntə] — зима
+wish [wiʃ] — 1) пожелание; 2) желать
+with [wɪð] — с
+without [wɪˈaʊt] — без
+woman ['wʊmən] — женщина
+wonderful ['wʌndəfʊl] — чудесный
+word [wɜːd] — слово
+work [wɜːk] — 1) работа; 2) работать
+workbook ['wɜːkbʊk] — рабочая тетрадь
+Would you like...? — Вы хотели бы...?
+write [raɪt] — писать
+# Yy
+year [jɐ] — год
+yellow ['jɛləʊ] — жёлтый
+yes [jes] — да
+you [ju:] — ты, вы
+your [jɔ:] — твой, ваш
+yourself [jɔː'self] — сам, себя
+Help yourself! — Угощайся!
+# Zz
+zebra [zɛbrɑ] — зебра
+zoo [zuː] — зоопарк
+`;
+
+  // --------------------------------------------------------------
+  // 2. PARSER: extract english & russian from lines with "—"
+  // --------------------------------------------------------------
+  function parseDictionary(rawText) {
+    const lines = rawText.split(/\r?\n/);
+    const cards = [];
+    for (let line of lines) {
+      line = line.trim();
+      if (!line.includes('—')) continue;            // only entries with translation dash
+      if (line.startsWith('#') || line.startsWith('//')) continue;
+      const dashIndex = line.indexOf('—');
+      if (dashIndex === -1) continue;
+      let left = line.substring(0, dashIndex).trim();
+      let right = line.substring(dashIndex + 1).trim();
+      if (left.length === 0 || right.length === 0) continue;
+      // clean English: remove phonetic brackets [ ... ] and trim extra spaces
+      let cleanEnglish = left.replace(/\[[^\]]*\]/g, '').trim();
+      // also remove remaining slashes or parentheses like (to be) but keep meaning
+      cleanEnglish = cleanEnglish.replace(/\s+/g, ' ').trim();
+      if (cleanEnglish.length === 0) cleanEnglish = left.replace(/\[.*?\]/g, '').trim();
+      // avoid duplicates or empty
+      if (cleanEnglish && right) {
+        cards.push({ english: cleanEnglish, russian: right });
+      }
+    }
+    // remove near duplicates (optional, but fine)
+    return cards;
+  }
+
+  const vocabulary = parseDictionary(rawDictionaryText);
+  console.log(`Loaded ${vocabulary.length} vocabulary cards`);
+
+  // --------------------------------------------------------------
+  // 3. RENDER CARDS with flip & audio
+  // --------------------------------------------------------------
+  let currentFilter = '';
+
+  function speakWord(word) {
+    if (!window.speechSynthesis) {
+      alert("Audio not supported in your browser");
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.9;
+    window.speechSynthesis.cancel(); // avoid overlapping
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function renderCards(filterText = '') {
+    const container = document.getElementById('cardsContainer');
+    const counterSpan = document.getElementById('cardCounter');
+    const lowerFilter = filterText.toLowerCase();
+    let filtered = vocabulary;
+    if (lowerFilter) {
+      filtered = vocabulary.filter(card =>
+        card.english.toLowerCase().includes(lowerFilter) ||
+        card.russian.toLowerCase().includes(lowerFilter)
+      );
+    }
+    counterSpan.innerText = `📚 ${filtered.length} cards ${filterText ? '(filtered)' : 'total'}`;
+    
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="no-results">✨ No matches found. Try another word! ✨</div>`;
+      return;
+    }
+    
+    let html = '';
+    filtered.forEach((card, idx) => {
+      const safeEnglish = card.english.replace(/"/g, '&quot;');
+      const safeRussian = card.russian.replace(/"/g, '&quot;');
+      html += `
+        <div class="flip-card" data-idx="${idx}" data-english="${safeEnglish}">
+          <div class="flip-card-inner">
+            <div class="card-front">
+              <div class="english-word">${escapeHtml(card.english)}</div>
+              <div class="hint">🎧 tap speaker</div>
+              <button class="speaker-btn" data-word="${escapeHtml(card.english)}">🔊</button>
+            </div>
+            <div class="card-back">
+              <div class="russian-trans">${escapeHtml(card.russian)}</div>
+              <div class="hint-back">🔄 flip me</div>
+              <button class="speaker-btn" data-word="${escapeHtml(card.english)}">🔊</button>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+    
+    // attach flip listeners
+    document.querySelectorAll('.flip-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        // prevent flip when clicking speaker button
+        if (e.target.classList.contains('speaker-btn')) return;
+        card.classList.toggle('flipped');
+      });
+    });
+    // attach audio listeners
+    document.querySelectorAll('.speaker-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const word = btn.getAttribute('data-word');
+        if (word) speakWord(word);
+      });
+    });
+  }
+  
+  function escapeHtml(str) {
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+      return c;
+    });
+  }
+  
+  // search + reset
+  const searchInput = document.getElementById('searchInput');
+  const resetBtn = document.getElementById('resetSearch');
+  
+  function handleSearch() {
+    currentFilter = searchInput.value;
+    renderCards(currentFilter);
+  }
+  
+  searchInput.addEventListener('input', handleSearch);
+  resetBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    handleSearch();
+  });
+  
+  // initial render
+  renderCards('');
+</script>
+</body>
+</html>
